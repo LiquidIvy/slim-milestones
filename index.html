@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLIM — Evidence Governance Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #040A18;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 32px 16px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .sg { font-family: 'Space Grotesk', sans-serif; }
+  .mn { font-family: 'JetBrains Mono', monospace; }
+
+  .env-node { cursor: pointer; transition: border-color .15s, background .15s; }
+  .env-node:hover { background: rgba(20,32,64,.95) !important; }
+
+  .g-btn {
+    cursor: pointer; background: #C49A3C; color: #07101E; border: none;
+    border-radius: 6px; padding: 7px 15px; font-weight: 600; font-size: 12px;
+    font-family: 'Space Grotesk', sans-serif; transition: background .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .g-btn:hover { background: #E4B84A; }
+  .g-btn:disabled { opacity: .5; cursor: default; }
+
+  .o-btn {
+    cursor: pointer; background: transparent; color: #8A96B4;
+    border: 1px solid #1A2645; border-radius: 6px; padding: 7px 15px;
+    font-size: 12px; font-family: 'Space Grotesk', sans-serif;
+    transition: all .15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .o-btn:hover { border-color: #4A5A80; color: #EDE8DF; }
+
+  .ir { cursor: pointer; transition: background .15s; }
+  .ir:hover { background: #142040 !important; }
+
+  .sec-label {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  }
+  .sec-label-text {
+    font-size: 10px; font-weight: 600; letter-spacing: .12em;
+    color: #4A5A80; text-transform: uppercase; white-space: nowrap;
+  }
+  .sec-label-line { flex: 1; height: 1px; background: #1A2645; }
+
+  .connector {
+    flex-shrink: 0; display: flex; align-items: center; padding: 0 5px;
+  }
+  .connector-line { width: 16px; height: 1.5px; background: #C49A3C; }
+  .connector-arrow {
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 7px solid #C49A3C;
+  }
+
+  .field-row {
+    display: grid; grid-template-columns: 100px 1fr;
+    gap: 4px 14px; padding: 8px 0;
+    border-bottom: 1px solid #1A2645; align-items: start;
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-label { font-size: 11px; font-weight: 500; color: #4A5A80; padding-top: 2px; }
+  .field-value { font-size: 12px; }
+
+  .badge-certified {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(30,214,122,.12); color: #1ED67A;
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 3px;
+  }
+  .badge-draft {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(245,166,35,.12); color: #F5A623;
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 3px;
+  }
+
+  .history-row {
+    display: grid; grid-template-columns: 78px 1fr auto;
+    gap: 12px; padding: 12px 18px;
+    border-bottom: 1px solid #1A2645; align-items: center;
+  }
+  .history-row:last-child { border-bottom: none; }
+
+  .inbox-row {
+    display: grid; grid-template-columns: 12px 78px 1fr auto;
+    gap: 12px; padding: 14px 18px;
+    border-bottom: 1px solid #1A2645; align-items: center;
+  }
+  .inbox-row:last-child { border-bottom: none; }
+
+  .cert-field {
+    display: grid; grid-template-columns: 100px 1fr;
+    gap: 4px 14px; padding: 9px 0;
+    border-bottom: 1px solid #1A2645;
+  }
+  .cert-field:last-child { border-bottom: none; }
+  .cert-label { font-size: 11px; font-weight: 500; color: #4A5A80; padding-top: 3px; }
+  .cert-value { font-size: 12px; }
+
+  @keyframes dp { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .dp { animation: dp 2s infinite; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #0C1428; border: 1px solid #2A3668;
+    border-left: 3px solid #C49A3C; border-radius: 8px;
+    padding: 12px 16px; font-size: 12px; max-width: 300px;
+    z-index: 200; transform: translateX(140%);
+    transition: transform .3s ease; pointer-events: none;
+  }
+  .toast.show { transform: translateX(0); }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(5,10,25,.9);
+    z-index: 300; display: none; align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .nav-item {
+    padding: 0 13px; height: 100%; display: flex; align-items: center;
+    font-size: 11px; font-weight: 500; color: #4A5A80;
+    border-bottom: 2px solid transparent; cursor: pointer;
+    transition: color .15s;
+  }
+  .nav-item:hover { color: #8A96B4; }
+  .nav-item.active { color: #EDE8DF; border-bottom-color: #C49A3C; }
+
+  select, input[type="text"] {
+    background: #0C1428; border: 1px solid #1A2645; border-radius: 4px;
+    color: #EDE8DF; font-size: 11px; padding: 3px 8px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  select { cursor: pointer; }
+
+  @media (max-width: 600px) {
+    .connector-line { width: 8px; }
+    .env-node { padding: 9px 7px; }
+    .history-row { grid-template-columns: 60px 1fr auto; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="app" style="background:#07101E;color:#EDE8DF;border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.6)">
+
+  <!-- ========== PORTAL BAR ========== -->
+  <div style="background:#050C1A;border-bottom:1px solid #1A2645;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between">
+    <div class="sg" style="color:#C49A3C;font-size:16px;font-weight:700;letter-spacing:.08em">
+      SLIM <span style="color:#2A3668;font-size:9px;font-weight:500;letter-spacing:.16em;vertical-align:middle">EVIDENCE GOVERNANCE</span>
+    </div>
+    <div style="display:flex;gap:3px;background:#0C1428;border:1px solid #1A2645;border-radius:7px;padding:3px">
+      <button id="tbA" onclick="sw('a')" style="cursor:pointer;border:none;border-radius:5px;padding:6px 14px;font-size:11px;font-weight:600;font-family:'Space Grotesk',sans-serif;letter-spacing:.04em;background:#C49A3C;color:#07101E;transition:all .15s;display:inline-flex;align-items:center;gap:5px">
+        <i class="ti ti-scale"></i> Attorney console
+      </button>
+      <button id="tbC" onclick="sw('c')" style="cursor:pointer;border:none;border-radius:5px;padding:6px 14px;font-size:11px;font-weight:600;font-family:'Space Grotesk',sans-serif;letter-spacing:.04em;background:transparent;color:#4A5A80;transition:all .15s;display:inline-flex;align-items:center;gap:5px">
+        <i class="ti ti-building"></i> Client portal
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== ATTORNEY VIEW ========== -->
+  <div id="AV">
+
+    <!-- Console nav -->
+    <div style="background:#0C1428;border-bottom:1px solid #1A2645;display:flex;align-items:center;padding:0 20px;height:42px">
+      <div class="nav-item">Dashboard</div>
+      <div class="nav-item active">Matters</div>
+      <div class="nav-item" onclick="tglSP()">Settings</div>
+      <div class="nav-item" style="gap:6px">
+        Notifications
+        <span style="background:#C49A3C;color:#07101E;font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px">2</span>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div style="max-width:880px;margin:0 auto;padding:24px 20px 48px">
+
+      <!-- Matter header -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px">
+        <div>
+          <div style="font-size:10px;font-weight:600;letter-spacing:.14em;color:#4A5A80;text-transform:uppercase;margin-bottom:4px">Active matter</div>
+          <div class="sg" style="font-size:22px;font-weight:700;letter-spacing:-.02em">Acme Merger</div>
+          <div style="font-size:12px;color:#6A7A9E;margin-top:3px">Phase II Funding &middot; M&amp;A &middot; In progress</div>
+        </div>
+        <button class="o-btn" onclick="tglSP()" style="font-size:11px;margin-top:4px">
+          <i class="ti ti-settings"></i> Auto-ratification rules
+        </button>
+      </div>
+
+      <!-- Settings panel (collapsible) -->
+      <div id="SP" style="display:none;background:#0C1428;border:1px solid #1A2645;border-radius:10px;overflow:hidden;margin-bottom:22px">
+        <div style="background:#090F20;border-bottom:1px solid #1A2645;padding:13px 18px;display:flex;justify-content:space-between;align-items:center">
+          <div class="sg" style="font-size:13px;font-weight:600">Standing ratification instruction</div>
+          <div class="mn" style="font-size:10px;color:#4A5A80">Phase funding milestones</div>
+        </div>
+        <div style="padding:18px">
+          <div style="background:#07101E;border:1px solid #1A2645;border-radius:8px;padding:16px;margin-bottom:14px">
+            <div style="display:flex;align-items:flex-start;gap:9px;margin-bottom:12px;font-size:12px;color:#8A96B4;line-height:1.65">
+              <div style="width:15px;height:15px;background:#C49A3C;border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px">
+                <i class="ti ti-check" style="font-size:10px;color:#07101E"></i>
+              </div>
+              If milestone conditions are <strong style="color:#EDE8DF;margin:0 3px">&ge;90% green</strong>
+              AND the only exception is time-related <strong style="color:#EDE8DF;margin:0 3px">(&le;24h delay)</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding-left:24px;font-size:12px;color:#8A96B4;flex-wrap:wrap">
+              THEN auto-certify and notify me via:
+              <select style="margin-left:4px">
+                <option>Slack</option>
+                <option>Email</option>
+                <option>Both</option>
+              </select>
+            </div>
+            <div style="border-top:1px solid #1A2645;margin-top:14px;padding-top:14px;display:flex;align-items:center;gap:10px;font-size:11px;color:#6A7A9E;flex-wrap:wrap">
+              Associated fixed fee:
+              <input type="text" value="$500" style="width:70px">
+              per certified milestone &middot; visible on certificate as "Milestone verification fee"
+            </div>
+          </div>
+          <div style="display:flex;gap:9px">
+            <button class="g-btn" onclick="saveRule()">Save rule</button>
+            <button class="o-btn">Test against current matter</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="sec-label">
+        <span class="sec-label-text">Progressive evidence state</span>
+        <div class="sec-label-line"></div>
+      </div>
+
+      <div style="display:flex;align-items:center;margin-top:28px;margin-bottom:26px">
+
+        <!-- ENV #001 -->
+        <div class="env-node" id="en1" onclick="selE(1)" style="flex:1;background:#0C1428;border:1px solid #1A2645;border-radius:8px;padding:13px;min-width:0">
+          <div class="mn" style="font-size:9px;color:#4A5A80;margin-bottom:5px;letter-spacing:.06em">ENV #001</div>
+          <i class="ti ti-file-certificate" style="font-size:20px;color:#1ED67A;display:block;margin-bottom:5px"></i>
+          <div class="sg" style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">M1 certificate</div>
+          <div style="font-size:10px;color:#6A7A9E;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Milestone 1</div>
+          <div class="badge-certified" style="margin-top:7px"><i class="ti ti-check" style="font-size:10px"></i> Certified</div>
+        </div>
+
+        <div class="connector"><div class="connector-line"></div><div class="connector-arrow"></div></div>
+
+        <!-- ENV #002 -->
+        <div class="env-node" id="en2" onclick="selE(2)" style="flex:1;background:#0C1428;border:1px solid #1A2645;border-radius:8px;padding:13px;min-width:0">
+          <div class="mn" style="font-size:9px;color:#4A5A80;margin-bottom:5px;letter-spacing:.06em">ENV #002</div>
+          <i class="ti ti-file-certificate" style="font-size:20px;color:#1ED67A;display:block;margin-bottom:5px"></i>
+          <div class="sg" style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">M2 certificate</div>
+          <div style="font-size:10px;color:#6A7A9E;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Milestone 2</div>
+          <div class="badge-certified" style="margin-top:7px"><i class="ti ti-check" style="font-size:10px"></i> Certified</div>
+        </div>
+
+        <div class="connector"><div class="connector-line"></div><div class="connector-arrow"></div></div>
+
+        <!-- ENV #003 -->
+        <div class="env-node" id="en3" onclick="selE(3)" style="flex:1;background:#0C1428;border:1px solid #1A2645;border-radius:8px;padding:13px;min-width:0">
+          <div class="mn" style="font-size:9px;color:#4A5A80;margin-bottom:5px;letter-spacing:.06em">ENV #003</div>
+          <i class="ti ti-file-certificate" style="font-size:20px;color:#1ED67A;display:block;margin-bottom:5px"></i>
+          <div class="sg" style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Reg. filing</div>
+          <div style="font-size:10px;color:#6A7A9E;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Regulatory</div>
+          <div class="badge-certified" style="margin-top:7px"><i class="ti ti-check" style="font-size:10px"></i> Certified</div>
+        </div>
+
+        <div class="connector"><div class="connector-line"></div><div class="connector-arrow"></div></div>
+
+        <!-- ENV #004 (current draft) -->
+        <div style="flex:1;position:relative;min-width:0">
+          <div style="position:absolute;top:-20px;right:4px;font-size:9px;color:#C49A3C;font-weight:600;letter-spacing:.05em;white-space:nowrap">&#9664; Current</div>
+          <div class="env-node" id="en4" onclick="selE(4)" style="background:#0C1428;border:2px dashed #F5A623;border-radius:8px;padding:13px">
+            <div class="mn" style="font-size:9px;color:#4A5A80;margin-bottom:5px;letter-spacing:.06em">ENV #004</div>
+            <span class="dp" id="e4d" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#F5A623;margin-bottom:7px"></span>
+            <div class="sg" style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">M3 conditions</div>
+            <div style="font-size:10px;color:#6A7A9E;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Phase II funding</div>
+            <div id="e4b" class="badge-draft" style="margin-top:7px"><i class="ti ti-clock" style="font-size:10px"></i> Draft</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Certificate panel -->
+      <div class="sec-label">
+        <div id="cpH" class="sg sec-label-text">
+          Current certificate draft <span style="color:#2A3668;font-weight:400;text-transform:none;font-size:10px;letter-spacing:0">(Env. #004)</span>
+        </div>
+        <div class="sec-label-line"></div>
+      </div>
+
+      <div style="background:#0C1428;border:1px solid #1A2645;border-radius:10px;overflow:hidden;margin-bottom:24px">
+        <div style="background:#090F20;border-bottom:1px solid #1A2645;padding:13px 18px;display:flex;justify-content:space-between;align-items:center">
+          <div class="sg" id="cpTi" style="font-size:13px;font-weight:600">Phase II funding conditions</div>
+          <div class="mn" id="cpTg" style="font-size:10px;color:#4A5A80">ENV #004 &middot; Draft</div>
+        </div>
+        <div style="padding:18px">
+          <div class="field-row">
+            <div class="field-label">Milestone</div>
+            <div id="cpMi" class="field-value">Phase II funding conditions</div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Claim</div>
+            <div id="cpCl" class="field-value">Conditions A, B satisfied.<span style="display:block;color:#F5A623;font-size:11px;margin-top:2px"><i class="ti ti-alert-triangle"></i> Exception: regulatory timestamp 2h outside covenant window.</span></div>
+          </div>
+          <div class="field-row" style="align-items:center">
+            <div class="field-label">Ground</div>
+            <div id="cpGr" class="field-value"><span style="color:#C49A3C;text-decoration:underline;text-decoration-style:dotted;cursor:pointer">7 hash-bound sources (view)</span></div>
+          </div>
+          <div class="field-row" style="border-bottom:none;align-items:center">
+            <div class="field-label">Ratification</div>
+            <div id="cpRa" class="field-value">
+              <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(245,166,35,.12);color:#F5A623;padding:3px 9px;border-radius:4px;font-size:11px">
+                <span class="dp" style="width:6px;height:6px;border-radius:50%;background:#F5A623;display:inline-block;flex-shrink:0"></span>
+                Awaiting your review
+              </span>
+            </div>
+          </div>
+        </div>
+        <div id="cpAc" style="display:flex;gap:9px;padding:14px 18px;background:#090F20;border-top:1px solid #1A2645;flex-wrap:wrap;align-items:center">
+          <button id="cBtn" class="g-btn" onclick="certSend()"><i class="ti ti-send"></i> Certify &amp; send</button>
+          <button class="o-btn">Edit claim</button>
+          <button style="margin-left:auto;background:none;border:none;cursor:pointer;color:#6A3848;font-size:12px;font-family:'Space Grotesk',sans-serif;padding:7px 0">Discard</button>
+        </div>
+      </div>
+
+      <!-- History log -->
+      <div class="sec-label">
+        <span class="sec-label-text">History &amp; delivery log</span>
+        <div class="sec-label-line"></div>
+      </div>
+      <div style="background:#0C1428;border:1px solid #1A2645;border-radius:10px;overflow:hidden">
+        <div class="history-row">
+          <div class="mn" style="font-size:10px;color:#4A5A80">ENV #003</div>
+          <div>
+            <div style="font-size:12px;color:#B8C4DC">Regulatory filing complete</div>
+            <div style="font-size:10px;color:#3A4668;margin-top:2px">Opened: 2026-08-01 &middot; 09:14 UTC</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:#1ED67A;font-weight:500">Delivered <i class="ti ti-check"></i></div>
+            <div style="font-size:10px;color:#3A4668">Receipt logged</div>
+          </div>
+        </div>
+        <div class="history-row">
+          <div class="mn" style="font-size:10px;color:#4A5A80">ENV #002</div>
+          <div>
+            <div style="font-size:12px;color:#B8C4DC">M2 certified</div>
+            <div style="font-size:10px;color:#3A4668;margin-top:2px">Delivered: 2026-07-22 &middot; 14:35 UTC</div>
+          </div>
+          <div style="font-size:11px;color:#1ED67A;font-weight:500">Delivered <i class="ti ti-check"></i></div>
+        </div>
+        <div class="history-row" style="border-bottom:none">
+          <div class="mn" style="font-size:10px;color:#4A5A80">ENV #001</div>
+          <div>
+            <div style="font-size:12px;color:#B8C4DC">M1 certified</div>
+            <div style="font-size:10px;color:#3A4668;margin-top:2px">Delivered: 2026-07-08 &middot; 11:20 UTC</div>
+          </div>
+          <div style="font-size:11px;color:#1ED67A;font-weight:500">Delivered <i class="ti ti-check"></i></div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /AV -->
+
+  <!-- ========== CLIENT VIEW ========== -->
+  <div id="CV" style="display:none">
+
+    <!-- Client nav -->
+    <div style="background:#0C1428;border-bottom:1px solid #1A2645;display:flex;align-items:center;padding:0 20px;height:42px">
+      <div id="cnIb" class="nav-item active" onclick="shIb()">Matter inbox</div>
+      <div class="nav-item">Settings</div>
+      <div class="nav-item">Help</div>
+    </div>
+
+    <!-- Inbox view -->
+    <div id="IBV" style="max-width:880px;margin:0 auto;padding:24px 20px 48px">
+      <div style="font-size:10px;font-weight:600;letter-spacing:.14em;color:#4A5A80;text-transform:uppercase;margin-bottom:4px">Client portal</div>
+      <div class="sg" style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:24px">Acme Merger</div>
+
+      <div class="sec-label">
+        <span class="sec-label-text">Latest certificates</span>
+        <div class="sec-label-line"></div>
+      </div>
+
+      <div style="background:#0C1428;border:1px solid #1A2645;border-radius:10px;overflow:hidden;margin-bottom:16px">
+        <div class="inbox-row ir" onclick="shCd()" style="background:rgba(196,154,60,.04)">
+          <div style="width:7px;height:7px;border-radius:50%;background:#F5A623;flex-shrink:0"></div>
+          <div class="mn" style="font-size:10px;color:#6A7A9E">ENV #004</div>
+          <div>
+            <div style="font-size:12px;font-weight:500">Phase II conditions</div>
+            <div style="font-size:11px;color:#6A7A9E;margin-top:2px">Exception flagged – response due in 3d 12h</div>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:#F5A623;white-space:nowrap">Pending <i class="ti ti-chevron-right"></i></div>
+        </div>
+        <div class="inbox-row ir">
+          <div style="width:7px;height:7px;border-radius:50%;border:1px solid #2A3668;flex-shrink:0"></div>
+          <div class="mn" style="font-size:10px;color:#6A7A9E">ENV #003</div>
+          <div>
+            <div style="font-size:12px;font-weight:500">Regulatory filing complete</div>
+            <div style="font-size:11px;color:#6A7A9E;margin-top:2px">Viewed 2026-08-01</div>
+          </div>
+          <div style="font-size:11px;color:#3A4668">Viewed</div>
+        </div>
+        <div class="inbox-row ir">
+          <div style="width:7px;height:7px;border-radius:50%;border:1px solid #2A3668;flex-shrink:0"></div>
+          <div class="mn" style="font-size:10px;color:#6A7A9E">ENV #002</div>
+          <div>
+            <div style="font-size:12px;font-weight:500">M2 certified</div>
+            <div style="font-size:11px;color:#6A7A9E;margin-top:2px">Viewed 2026-07-23</div>
+          </div>
+          <div style="font-size:11px;color:#3A4668">Viewed</div>
+        </div>
+        <div class="inbox-row ir" style="border-bottom:none">
+          <div style="width:7px;height:7px;border-radius:50%;border:1px solid #2A3668;flex-shrink:0"></div>
+          <div class="mn" style="font-size:10px;color:#6A7A9E">ENV #001</div>
+          <div>
+            <div style="font-size:12px;font-weight:500">M1 certified</div>
+            <div style="font-size:11px;color:#6A7A9E;margin-top:2px">Viewed 2026-07-09</div>
+          </div>
+          <div style="font-size:11px;color:#3A4668">Viewed</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#3A4668;text-align:center">Click any certificate to view its full evidence state.</div>
+    </div>
+
+    <!-- Certificate detail view -->
+    <div id="CDV" style="display:none;max-width:880px;margin:0 auto;padding:24px 20px 48px">
+      <button onclick="shIb()" style="display:flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;color:#6A7A9E;font-size:12px;margin-bottom:20px;padding:0;font-family:inherit;transition:color .15s" onmouseover="this.style.color='#C49A3C'" onmouseout="this.style.color='#6A7A9E'">
+        <i class="ti ti-arrow-left"></i> Back to matter inbox
+      </button>
+
+      <div style="background:#0C1428;border:1px solid #1A2645;border-radius:10px;overflow:hidden">
+
+        <!-- Cert header -->
+        <div style="background:#090F20;border-bottom:1px solid #1A2645;padding:20px">
+          <div style="font-size:10px;font-weight:600;letter-spacing:.14em;color:#C49A3C;text-transform:uppercase;margin-bottom:5px">Milestone evidence certificate</div>
+          <div class="mn" style="font-size:16px;font-weight:500;letter-spacing:.07em;margin-bottom:11px">SUEO-8F3A-2D91-C47E</div>
+          <span style="display:inline-flex;align-items:center;gap:5px;background:rgba(30,214,122,.1);border:1px solid rgba(30,214,122,.2);border-radius:20px;padding:3px 11px;font-size:10px;font-weight:500;color:#1ED67A">
+            <i class="ti ti-lock" style="font-size:10px"></i> Sealed &middot; cryptographic fingerprint
+          </span>
+        </div>
+
+        <!-- Cert body -->
+        <div style="padding:18px">
+          <div class="cert-field">
+            <div class="cert-label">Agent</div>
+            <div class="cert-value">Counsel + authorized AI assistant</div>
+          </div>
+          <div class="cert-field" style="align-items:center">
+            <div class="cert-label">Ground</div>
+            <div class="cert-value" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              7 sources hash-bound
+              <span onclick="opMd()" style="color:#C49A3C;text-decoration:underline;text-decoration-style:dotted;cursor:pointer;font-size:11px">Verify integrity &rarr;</span>
+            </div>
+          </div>
+          <div class="cert-field" style="align-items:start">
+            <div class="cert-label">Claim</div>
+            <div class="cert-value">
+              <div style="background:#07101E;border:1px solid #1A2645;border-radius:7px;overflow:hidden">
+                <div style="display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border-bottom:1px solid #1A2645">
+                  <div style="width:10px;height:10px;border-radius:50%;background:#F5A623;flex-shrink:0;margin-top:3px"></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:500">Milestone 3: Regulatory filing</div>
+                    <div style="font-size:11px;color:#F5A623;margin-top:2px">Exception: timestamp 2h outside covenant window.</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:flex-start;gap:9px;padding:11px 13px">
+                  <div style="width:10px;height:10px;border-radius:50%;background:#1ED67A;flex-shrink:0;margin-top:3px"></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:500">Milestone 2: Funding conditions A, B</div>
+                    <div style="font-size:11px;color:#1ED67A;margin-top:2px">All conditions satisfied.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cert-field" style="align-items:center">
+            <div class="cert-label">Ratification</div>
+            <div class="cert-value" style="color:#1ED67A;display:flex;align-items:center;gap:5px"><i class="ti ti-check"></i> Counsel-ratified</div>
+          </div>
+          <div class="cert-field" style="align-items:center">
+            <div class="cert-label">Envelope</div>
+            <div class="cert-value" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(30,214,122,.08);border-radius:4px;padding:2px 8px;font-size:10px;color:#1ED67A;font-weight:500">
+                <i class="ti ti-lock" style="font-size:10px"></i> Sealed
+              </span>
+              <span class="mn" style="font-size:10px;color:#3A4668">SHA-256: a1b2c3d4...8a9b</span>
+            </div>
+          </div>
+          <div class="cert-field" style="align-items:center;border-bottom:none">
+            <div class="cert-label">Billable</div>
+            <div class="cert-value">
+              <span style="display:inline-flex;align-items:center;gap:5px;background:rgba(30,214,122,.1);border:1px solid rgba(30,214,122,.18);border-radius:4px;padding:3px 10px;font-size:11px;color:#1ED67A;font-weight:500">
+                <i class="ti ti-receipt" style="font-size:11px"></i> $500 Milestone verification fee
+              </span>
+            </div>
+          </div>
+
+          <!-- Exception banner -->
+          <div style="background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.28);border-radius:8px;padding:15px 16px;margin:16px 0 2px">
+            <div class="sg" style="font-size:12px;font-weight:600;color:#F5A623;margin-bottom:7px;display:flex;align-items:center;gap:6px">
+              <i class="ti ti-alert-triangle"></i> Action required &mdash; exception flagged
+            </div>
+            <div style="font-size:12px;color:#8A96B4;line-height:1.7;margin-bottom:13px">
+              A regulatory timestamp exception was noted: the filing fell <strong style="color:#EDE8DF">2 hours outside</strong> the covenant window. If no formal objection is raised within the response window, this condition will be considered <strong style="color:#EDE8DF">legally accepted</strong> under the silence-as-waiver clause.
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span style="font-size:11px;color:#6A7A9E">Response window closes in:</span>
+              <span id="cdn" class="mn" style="font-size:15px;font-weight:500;color:#F5A623;background:rgba(245,166,35,.1);padding:5px 13px;border-radius:4px;letter-spacing:.05em">3d 11h 58m 22s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Client actions -->
+        <div style="display:flex;gap:9px;padding:14px 18px;background:#090F20;border-top:1px solid #1A2645;flex-wrap:wrap">
+          <button class="g-btn" onclick="dispute()"><i class="ti ti-message"></i> Respond / dispute</button>
+          <button class="o-btn" onclick="ackSil()">Acknowledge with silence</button>
+          <button class="o-btn" style="margin-left:auto"><i class="ti ti-share"></i> Share</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /CV -->
+
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="sg" id="tT" style="font-size:11px;font-weight:600;color:#C49A3C;margin-bottom:3px"></div>
+  <div id="tM" style="color:#8A96B4;font-size:12px"></div>
+</div>
+
+<!-- Hash verification modal -->
+<div class="modal-overlay" id="MOD" onclick="mdClick(event)">
+  <div id="mBox" style="background:#0C1428;border:1px solid #2A3668;border-radius:12px;width:440px;max-width:92vw;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.5)">
+    <div style="padding:16px 20px;border-bottom:1px solid #1A2645;display:flex;align-items:center;justify-content:space-between">
+      <div class="sg" style="font-size:14px;font-weight:600">Hash verification &mdash; ENV #004</div>
+      <span onclick="clMd()" style="color:#4A5A80;cursor:pointer;font-size:20px;line-height:1;transition:color .15s;padding:4px" onmouseover="this.style.color='#EDE8DF'" onmouseout="this.style.color='#4A5A80'">&times;</span>
+    </div>
+    <div style="padding:20px">
+      <div style="background:#07101E;border:1px solid #1A2645;border-radius:8px;overflow:hidden;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #1A2645;font-size:12px">
+          <i class="ti ti-database" style="font-size:15px;color:#6A7A9E"></i>
+          <span style="color:#6A7A9E;flex:1">Ground sources</span>
+          <span style="font-weight:500">7 verified</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #1A2645;font-size:12px">
+          <i class="ti ti-shield-check" style="font-size:15px;color:#1ED67A"></i>
+          <span style="color:#6A7A9E;flex:1">Integrity</span>
+          <span style="font-weight:600;color:#1ED67A;display:flex;align-items:center;gap:4px"><i class="ti ti-circle-check"></i> Intact</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #1A2645;font-size:12px">
+          <i class="ti ti-lock" style="font-size:15px;color:#6A7A9E"></i>
+          <span style="color:#6A7A9E;flex:1">Confidential sources</span>
+          <span style="color:#4A5A80;font-size:11px">Hash-bound only (NDA)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #1A2645;font-size:12px">
+          <i class="ti ti-fingerprint" style="font-size:15px;color:#6A7A9E"></i>
+          <span style="color:#6A7A9E;flex:1">Chain fingerprint</span>
+          <span class="mn" style="font-size:10px;color:#8A96B4">a1b2c3...8a9b</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:12px">
+          <i class="ti ti-clock" style="font-size:15px;color:#6A7A9E"></i>
+          <span style="color:#6A7A9E;flex:1">Verified at</span>
+          <span style="font-size:11px">2026-08-02 &middot; 14:37 UTC</span>
+        </div>
+      </div>
+      <p style="font-size:11px;color:#3A4668;line-height:1.7;margin-bottom:16px">
+        Confidential source contents are not viewable due to NDA binding. Hash integrity confirms document integrity without revealing protected content. Certificate of Omission available on request.
+      </p>
+      <div style="text-align:right">
+        <button class="o-btn" onclick="clMd()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ED = {
+    1: { t:'Milestone 1 certificate', g:'ENV #001 · Certified', m:'Milestone 1: initial conditions', c:'All initial conditions satisfied. No exceptions.', ex:null, gr:'5 hash-bound sources (view)', r:true, a:false },
+    2: { t:'Milestone 2 certificate', g:'ENV #002 · Certified', m:'Milestone 2: funding conditions A, B', c:'Conditions A and B fully satisfied. No exceptions.', ex:null, gr:'6 hash-bound sources (view)', r:true, a:false },
+    3: { t:'Regulatory filing complete', g:'ENV #003 · Certified', m:'Regulatory filing — HSR Act compliance', c:'HSR filing submitted and acknowledged. No exceptions.', ex:null, gr:'4 hash-bound sources (view)', r:true, a:false },
+    4: { t:'Phase II funding conditions', g:'ENV #004 · Draft', m:'Phase II funding conditions', c:'Conditions A, B satisfied.', ex:'Exception: regulatory timestamp 2h outside covenant window.', gr:'7 hash-bound sources (view)', r:false, a:true }
+  };
+
+  let sent = false;
+
+  function sw(p) {
+    document.getElementById('AV').style.display = p === 'a' ? 'block' : 'none';
+    document.getElementById('CV').style.display = p === 'c' ? 'block' : 'none';
+    const a = document.getElementById('tbA'), c = document.getElementById('tbC');
+    a.style.background = p === 'a' ? '#C49A3C' : 'transparent';
+    a.style.color      = p === 'a' ? '#07101E' : '#4A5A80';
+    c.style.background = p === 'c' ? '#C49A3C' : 'transparent';
+    c.style.color      = p === 'c' ? '#07101E' : '#4A5A80';
+  }
+
+  function selE(n) {
+    [1,2,3,4].forEach(i => {
+      const el = document.getElementById('en' + i);
+      if (!el) return;
+      if (i === n) {
+        el.style.borderColor = i === 4 ? '#F5A623' : '#C49A3C';
+        el.style.borderWidth = '2px';
+        el.style.borderStyle = 'solid';
+      } else {
+        el.style.borderColor = '#1A2645';
+        el.style.borderWidth = '1px';
+        el.style.borderStyle = i === 4 ? 'dashed' : 'solid';
+      }
+    });
+    const e = ED[n];
+    document.getElementById('cpH').innerHTML =
+      (n === 4 ? 'Current certificate draft' : 'Certificate detail') +
+      ' <span style="color:#2A3668;font-weight:400;text-transform:none;font-size:10px;letter-spacing:0">(Env. #00' + n + ')</span>';
+    document.getElementById('cpTi').textContent = e.t;
+    document.getElementById('cpTg').textContent = e.g;
+    document.getElementById('cpMi').textContent = e.m;
+    document.getElementById('cpCl').innerHTML = e.c +
+      (e.ex ? '<span style="display:block;color:#F5A623;font-size:11px;margin-top:2px"><i class="ti ti-alert-triangle"></i> ' + e.ex + '</span>' : '');
+    document.getElementById('cpGr').innerHTML =
+      '<span style="color:#C49A3C;text-decoration:underline;text-decoration-style:dotted;cursor:pointer">' + e.gr + '</span>';
+    document.getElementById('cpRa').innerHTML = e.r
+      ? '<span style="color:#1ED67A;display:inline-flex;align-items:center;gap:5px"><i class="ti ti-check"></i> Counsel-ratified</span>'
+      : '<span style="display:inline-flex;align-items:center;gap:6px;background:rgba(245,166,35,.12);color:#F5A623;padding:3px 9px;border-radius:4px;font-size:11px"><span class="dp" style="width:6px;height:6px;border-radius:50%;background:#F5A623;display:inline-block;flex-shrink:0"></span> Awaiting your review</span>';
+    document.getElementById('cpAc').style.display = e.a ? 'flex' : 'none';
+  }
+
+  function certSend() {
+    if (sent) return;
+    const btn = document.getElementById('cBtn');
+    btn.innerHTML = 'Certifying&hellip;';
+    btn.disabled = true;
+    setTimeout(() => {
+      sent = true;
+      btn.innerHTML = '<i class="ti ti-check"></i> Sent';
+      document.getElementById('cpTg').textContent = 'ENV #004 · Certified';
+      document.getElementById('cpRa').innerHTML =
+        '<span style="color:#1ED67A;display:inline-flex;align-items:center;gap:5px"><i class="ti ti-check"></i> Counsel-ratified</span>';
+      const n4 = document.getElementById('en4');
+      n4.style.borderStyle = 'solid';
+      n4.style.borderColor = '#1ED67A';
+      const d = document.getElementById('e4d');
+      d.style.background = '#1ED67A';
+      d.classList.remove('dp');
+      const b = document.getElementById('e4b');
+      b.style.background = 'rgba(30,214,122,.12)';
+      b.style.color = '#1ED67A';
+      b.innerHTML = '<i class="ti ti-check" style="font-size:10px"></i> Certified';
+      toast('Certificate sent', 'ENV #004 delivered to client. Receipt will be logged upon opening.');
+    }, 1100);
+  }
+
+  function tglSP() {
+    const p = document.getElementById('SP');
+    p.style.display = p.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function saveRule() {
+    document.getElementById('SP').style.display = 'none';
+    toast('Rule saved', 'Auto-ratification rule updated for Acme Merger.');
+  }
+
+  function shIb() {
+    document.getElementById('IBV').style.display = 'block';
+    document.getElementById('CDV').style.display = 'none';
+    const n = document.getElementById('cnIb');
+    n.style.color = '#EDE8DF';
+    n.style.borderBottomColor = '#C49A3C';
+  }
+
+  function shCd() {
+    document.getElementById('IBV').style.display = 'none';
+    document.getElementById('CDV').style.display = 'block';
+    const n = document.getElementById('cnIb');
+    n.style.color = '#4A5A80';
+    n.style.borderBottomColor = 'transparent';
+  }
+
+  function dispute() { toast('Dispute filed', 'Your formal objection has been logged and transmitted to counsel.'); }
+  function ackSil()  { toast('Acknowledged', 'Silence acknowledgment recorded. Exception waiver clock noted.'); }
+
+  function opMd() { document.getElementById('MOD').classList.add('open'); }
+  function clMd() { document.getElementById('MOD').classList.remove('open'); }
+  function mdClick(e) { if (e.target === document.getElementById('MOD')) clMd(); }
+
+  function toast(t, m) {
+    document.getElementById('tT').textContent = t;
+    document.getElementById('tM').textContent = m;
+    const el = document.getElementById('toast');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 4000);
+  }
+
+  const DL = new Date(Date.now() + (3*86400 + 11*3600 + 58*60 + 22) * 1000);
+  function tick() {
+    const d  = Math.max(0, DL - Date.now());
+    const dy = Math.floor(d / 86400000);
+    const hr = Math.floor((d % 86400000) / 3600000);
+    const mn = Math.floor((d % 3600000)  / 60000);
+    const sc = Math.floor((d % 60000)    / 1000);
+    const el = document.getElementById('cdn');
+    if (el) el.textContent = dy + 'd ' + hr + 'h ' + mn + 'm ' + sc + 's';
+  }
+  setInterval(tick, 1000);
+  tick();
+  selE(4);
+</script>
+</body>
+</html>
